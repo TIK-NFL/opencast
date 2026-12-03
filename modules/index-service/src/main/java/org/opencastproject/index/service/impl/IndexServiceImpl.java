@@ -1572,8 +1572,8 @@ public class IndexServiceImpl implements IndexService {
             workflowService.stop(instance.getId());
             workflowService.remove(instance.getId());
             toRemove--;
-          } catch (WorkflowDatabaseException e) {
-            if (e.getCause() instanceof  NotFoundException) {
+          } catch (NotFoundException | WorkflowDatabaseException e) {
+            if (e instanceof NotFoundException || e.getCause() instanceof  NotFoundException) {
               // Someone already removed this. That's fine. Continue with the next workflow
               logger.warn("Workflow {} has already been removed", instance.getId());
             } else {
@@ -1865,6 +1865,9 @@ public class IndexServiceImpl implements IndexService {
           throw new IllegalStateException("Unable to retrieve series ACL for series " + oldSeriesId, e);
         } catch (NotFoundException e) {
           logger.debug("There is no ACL set for the series {}", mp.getSeries());
+        } catch (UnauthorizedException e) {
+          throw new IllegalArgumentException("permission exception retrieving series ACL for the series "
+              + mp.getSeries(), e);
         }
         // add updated series extended metadata to the media package
         try {
