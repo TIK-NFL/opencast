@@ -247,15 +247,9 @@ public class AwsS3DistributionServiceImplTest {
     MediaPackageElement[] mpes = service.distributeElements("channelId", mp, mpeIds, false);
     MediaPackageElement mpe = mpes[0];
 
-<<<<<<< HEAD
-    Assert.assertEquals(new URI(
+    Assertions.assertEquals(new URI(
         "http://XYZ.cloudfront.net/aws-bucket/" + defaultOrganization.getId()
                 + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/presenter-delivery/video-presenter-delivery.mp4"),
-=======
-    Assertions.assertEquals(new URI(
-        "http://XYZ.cloudfront.net/" + defaultOrganization.getId() + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/"
-            + "presenter-delivery/video-presenter-delivery.mp4"),
->>>>>>> upstream/r/20.x
         mpe.getURI());
   }
 
@@ -295,13 +289,8 @@ public class AwsS3DistributionServiceImplTest {
     MediaPackageElement[] mpes = service.distributeElements("channelId", mp, mpeIds, false);
     MediaPackageElement mpe = mpes[0];
 
-<<<<<<< HEAD
-    Assert.assertEquals(new URI(
-        "http://XYZ.cloudfront.net/aws-bucket/"
-=======
     Assertions.assertEquals(new URI(
-        "http://XYZ.cloudfront.net/"
->>>>>>> upstream/r/20.x
+        "http://XYZ.cloudfront.net/aws-bucket/"
             + defaultOrganization.getId()
             + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/"
             + "presenter-mp4/video-presenter-delivery.mp4"),
@@ -322,15 +311,9 @@ public class AwsS3DistributionServiceImplTest {
 
   @Test
   public void testGetDistributionUri() throws Exception {
-<<<<<<< HEAD
-    Assert.assertEquals(new URI(
+    Assertions.assertEquals(new URI(
         "http://XYZ.cloudfront.net/aws-bucket/" + defaultOrganization.getId()
             + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/presenter-delivery/video-presenter-delivery.mp4"),
-=======
-    Assertions.assertEquals(new URI(
-        "http://XYZ.cloudfront.net/" + defaultOrganization.getId() + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/"
-            + "presenter-delivery/video-presenter-delivery.mp4"),
->>>>>>> upstream/r/20.x
         service.getDistributionUri(defaultOrganization.getId() + "/channelId/efd6e4df-63b6-49af-be5f-15f598778877/"
             + "presenter-delivery/video-presenter-delivery.mp4"));
   }
