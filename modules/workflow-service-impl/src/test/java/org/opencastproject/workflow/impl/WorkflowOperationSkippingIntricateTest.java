@@ -23,8 +23,8 @@ package org.opencastproject.workflow.impl;
 
 import static org.easymock.EasyMock.anyObject;
 import static org.easymock.EasyMock.createNiceMock;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.opencastproject.db.DBTestEnv.getDbSessionFactory;
 import static org.opencastproject.db.DBTestEnv.newEntityManagerFactory;
 import static org.opencastproject.workflow.impl.SecurityServiceStub.DEFAULT_ORG_ADMIN;
@@ -68,9 +68,9 @@ import org.opencastproject.workflow.impl.WorkflowServiceImpl.HandlerRegistration
 import org.opencastproject.workspace.api.Workspace;
 
 import org.easymock.EasyMock;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.InputStream;
@@ -95,7 +95,7 @@ public final class WorkflowOperationSkippingIntricateTest {
 
   private AccessControlList acl = new AccessControlList();
 
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     // create operation handlers for our workflows
     SucceedingWorkflowOperationHandler succeedingOperationHandler = new SucceedingWorkflowOperationHandler(
@@ -165,6 +165,8 @@ public final class WorkflowOperationSkippingIntricateTest {
               .anyTimes();
       EasyMock.expect(assetManager.getMediaPackage(EasyMock.anyString())).andReturn(Optional.empty()).anyTimes();
       EasyMock.expect(assetManager.snapshotExists(EasyMock.anyString())).andReturn(true).anyTimes();
+      EasyMock.expect(assetManager.isAuthorized(EasyMock.anyString(), EasyMock.anyString())).andReturn(true)
+          .anyTimes();
       EasyMock.replay(assetManager);
       service.setAssetManager(assetManager);
     }
@@ -187,14 +189,14 @@ public final class WorkflowOperationSkippingIntricateTest {
       mediaPackageBuilder.setSerializer(new DefaultMediaPackageSerializerImpl(new File("target/test-classes")));
       try (InputStream is2 = WorkflowOperationSkippingIntricateTest.class.getResourceAsStream("/mediapackage-1.xml")) {
         mediapackage1 = mediaPackageBuilder.loadFromXml(is2);
-        Assert.assertNotNull(mediapackage1.getIdentifier());
+        Assertions.assertNotNull(mediapackage1.getIdentifier());
       } catch (Exception e) {
         e.printStackTrace();
-        Assert.fail(e.getMessage());
+        Assertions.fail(e.getMessage());
       }
     } catch (Exception e) {
       e.printStackTrace();
-      Assert.fail(e.getMessage());
+      Assertions.fail(e.getMessage());
     }
 
     SearchResult result = EasyMock.createNiceMock(SearchResult.class);

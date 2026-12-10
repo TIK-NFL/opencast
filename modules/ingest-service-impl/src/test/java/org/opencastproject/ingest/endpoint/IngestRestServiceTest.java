@@ -21,15 +21,18 @@
 
 package org.opencastproject.ingest.endpoint;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.opencastproject.ingest.api.IngestService;
 import org.opencastproject.ingest.impl.IngestServiceImpl;
 import org.opencastproject.mediapackage.MediaPackage;
 import org.opencastproject.mediapackage.MediaPackageBuilderFactory;
+import org.opencastproject.mediapackage.MediaPackageElement;
 import org.opencastproject.mediapackage.MediaPackageElementFlavor;
+import org.opencastproject.mediapackage.MediaPackageElements;
 import org.opencastproject.mediapackage.MediaPackageParser;
 import org.opencastproject.mediapackage.identifier.IdImpl;
+import org.opencastproject.security.api.UnauthorizedException;
 import org.opencastproject.workflow.api.WorkflowInstance;
 
 import org.apache.commons.fileupload.MockHttpServletRequest;
@@ -37,9 +40,9 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.easymock.Capture;
 import org.easymock.EasyMock;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.osgi.framework.BundleContext;
 import org.osgi.service.component.ComponentContext;
 import org.slf4j.Logger;
@@ -55,6 +58,8 @@ import java.util.Map;
 import javax.servlet.ReadListener;
 import javax.servlet.ServletInputStream;
 import javax.servlet.http.HttpServletRequest;
+import javax.ws.rs.core.MultivaluedHashMap;
+import javax.ws.rs.core.MultivaluedMap;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 
@@ -65,7 +70,7 @@ public class IngestRestServiceTest {
   private File testDir = null;
   private LimitVerifier limitVerifier;
 
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     testDir = new File("./target", "ingest-rest-service-test");
     if (testDir.exists()) {
@@ -181,8 +186,8 @@ public class IngestRestServiceTest {
     EasyMock.replay(bc);
     restService.setIngestService(ingestService);
     restService.activate(cc);
-    Assert.assertEquals(expectedLimit, restService.getIngestLimit());
-    Assert.assertEquals(expectedEnabled, restService.isIngestLimitEnabled());
+    Assertions.assertEquals(expectedLimit, restService.getIngestLimit());
+    Assertions.assertEquals(expectedEnabled, restService.isIngestLimitEnabled());
   }
 
   @Test
@@ -233,10 +238,10 @@ public class IngestRestServiceTest {
 
     String mpId = "6f7a7850-3232-4719-9064-24c9bad2832f";
     Response response = restService.addZippedMediaPackage(setupAddZippedMediaPackageHttpServletRequest(), "test", mpId);
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
     Map<String, String> config = workflowConfigCapture.getValue();
-    Assert.assertFalse(config.isEmpty());
-    Assert.assertEquals(mpId, config.get(IngestServiceImpl.LEGACY_MEDIAPACKAGE_ID_KEY));
+    Assertions.assertFalse(config.isEmpty());
+    Assertions.assertEquals(mpId, config.get(IngestServiceImpl.LEGACY_MEDIAPACKAGE_ID_KEY));
   }
 
   @Test
@@ -263,10 +268,10 @@ public class IngestRestServiceTest {
     EasyMock.expect(request.getParameterMap()).andReturn(metadataMap).anyTimes();
     EasyMock.replay(request);
     Response response = restService.ingest(request);
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
     Map<String, String> config = workflowConfigCapture.getValue();
-    Assert.assertFalse(config.isEmpty());
-    Assert.assertEquals(mpId, config.get(IngestServiceImpl.LEGACY_MEDIAPACKAGE_ID_KEY));
+    Assertions.assertFalse(config.isEmpty());
+    Assertions.assertEquals(mpId, config.get(IngestServiceImpl.LEGACY_MEDIAPACKAGE_ID_KEY));
   }
 
   public void setupAndTestIngestingLimit(String limit, int numberOfIngests, int expectedOK, int expectedBusy) {
@@ -277,11 +282,13 @@ public class IngestRestServiceTest {
     limitVerifier = new LimitVerifier(numberOfIngests);
     limitVerifier.start();
 
-    Assert.assertEquals("There should be no errors when making requests.", 0, limitVerifier.getError());
-    Assert.assertEquals("There should have been the same number of successful ingests finished as expected.",
-            expectedOK, limitVerifier.getOk());
-    Assert.assertEquals("The extra ingests beyond the limit should have received a server unavailable error. ",
-            expectedBusy, limitVerifier.getUnavailable());
+    Assertions.assertEquals(0, limitVerifier.getError(), "There should be no errors when making requests.");
+    Assertions.assertEquals(expectedOK,
+            limitVerifier.getOk(),
+            "There should have been the same number of successful ingests finished as expected.");
+    Assertions.assertEquals(expectedBusy,
+            limitVerifier.getUnavailable(),
+            "The extra ingests beyond the limit should have received a server unavailable error. ");
   }
 
   private class LimitVerifier {
@@ -366,7 +373,7 @@ public class IngestRestServiceTest {
     try {
       EasyMock.expect(request.getInputStream()).andReturn(setupAddZippedMediaPackageServletInputStream());
     } catch (IOException e) {
-      Assert.fail("Failed due to exception " + e.getMessage());
+      Assertions.fail("Failed due to exception " + e.getMessage());
     }
     EasyMock.replay(request);
     return request;
@@ -407,7 +414,7 @@ public class IngestRestServiceTest {
                 return new WorkflowInstance();
               }).anyTimes();
     } catch (Exception e) {
-      Assert.fail("Threw exception " + e.getMessage());
+      Assertions.fail("Threw exception " + e.getMessage());
     }
     EasyMock.replay(ingestService);
     return ingestService;
@@ -416,14 +423,14 @@ public class IngestRestServiceTest {
   @Test
   public void testCreateMediaPackage() throws Exception {
     Response response = restService.createMediaPackage();
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
     MediaPackage mp = (MediaPackage) response.getEntity();
-    Assert.assertNotNull(mp);
+    Assertions.assertNotNull(mp);
 
     response = restService.createMediaPackage("1a6f70ab-4262-4523-9f8e-babce22a1ea8");
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
     mp = (MediaPackage) response.getEntity();
-    Assert.assertNotNull(mp);
+    Assertions.assertNotNull(mp);
 
   }
 
@@ -431,42 +438,42 @@ public class IngestRestServiceTest {
   public void testAddMediaPackageTrack() throws Exception {
     Response response = restService.addMediaPackageTrack("http://foo/av.mov", "presenter/source", "testtag",
             MediaPackageParser.getAsXml(((MediaPackage) restService.createMediaPackage().getEntity())));
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
   }
 
   @Test
   public void testAddMediaPackageCatalog() throws Exception {
     Response response = restService.addMediaPackageCatalog("http://foo/dc.xml", "dublincore/episode", null,
             MediaPackageParser.getAsXml(((MediaPackage) restService.createMediaPackage().getEntity())));
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
   }
 
   @Test
   public void testAddMediaPackageAttachment() throws Exception {
     Response response = restService.addMediaPackageAttachment("http://foo/cover.png", "image/cover", null,
             MediaPackageParser.getAsXml(((MediaPackage) restService.createMediaPackage().getEntity())));
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
   }
 
   @Test
   public void testAddMediaPackageAttachmentFromRequest() throws Exception {
     // Upload the mediapackage with its new element
     Response postResponse = restService.addMediaPackageAttachment(newMockRequest());
-    Assert.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
   }
 
   @Test
   public void testAddMediaPackageCatalogFromRequest() throws Exception {
     // Upload the mediapackage with its new element
     Response postResponse = restService.addMediaPackageCatalog(newMockRequest());
-    Assert.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
   }
 
   @Test
   public void testAddMediaPackageTrackFromRequest() throws Exception {
     // Upload the mediapackage with its new element
     Response postResponse = restService.addMediaPackageTrack(newMockRequest());
-    Assert.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), postResponse.getStatus());
   }
 
   @Test
@@ -475,10 +482,10 @@ public class IngestRestServiceTest {
 
     Response response = restService.addMediaPackagePartialTrack("http://foo/av.mov", "presenter/source+partial", 1000L,
             mediaPackage);
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
 
     response = restService.addMediaPackagePartialTrack(newPartialMockRequest());
-    Assert.assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    Assertions.assertEquals(Status.OK.getStatusCode(), response.getStatus());
   }
 
   @Test
@@ -504,6 +511,161 @@ public class IngestRestServiceTest {
     response = restService.addMediaPackageTrack(request);
     assertEquals(Status.OK.getStatusCode(), response.getStatus());
     EasyMock.verify(ingestService);
+  }
+
+  /**
+   * The elements of a media package are stored under the identifier it has been created with. An identifier the
+   * request asks for must hence not be given to the media package before the ingest service has checked the
+   * locations of its elements.
+   */
+  @Test
+  public void testAddMediaPackageKeepsIdentifierUntilIngest() throws Exception {
+    final String catalog = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        + "<dublincore xmlns=\"http://www.opencastproject.org/xsd/1.0/dublincore/\""
+        + " xmlns:dcterms=\"http://purl.org/dc/terms/\">"
+        + "<dcterms:title>Test</dcterms:title>"
+        + "<dcterms:identifier>requested</dcterms:identifier>"
+        + "</dublincore>";
+    StringBuilder requestBody = new StringBuilder();
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"flavor\"\r\n");
+    requestBody.append("\r\npresenter/source\r\n");
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"BODY\"; filename=\"track.mp4\"\r\n");
+    requestBody.append("Content-Type: video/mp4\r\n");
+    requestBody.append("\r\n");
+    requestBody.append("This is the content of the file\n");
+    requestBody.append("\r\n");
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"episodeDCCatalog\"\r\n");
+    requestBody.append("\r\n");
+    requestBody.append(catalog);
+    requestBody.append("\r\n");
+    requestBody.append("-----1234--\r\n");
+    final HttpServletRequest request = new MockHttpServletRequest(requestBody.toString().getBytes("UTF-8"),
+        "multipart/form-data; boundary=---1234");
+
+    final Capture<MediaPackage> ingested = EasyMock.newCapture();
+    final Capture<String> identifier = EasyMock.newCapture();
+    IngestService ingestService = EasyMock.createNiceMock(IngestService.class);
+    EasyMock.expect(ingestService.createMediaPackage())
+        .andReturn(MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().createNew(new IdImpl("stored")));
+    EasyMock.expect(ingestService.ingestWithIdentifier(EasyMock.capture(ingested), EasyMock.capture(identifier),
+        EasyMock.anyObject(), EasyMock.anyObject())).andReturn(new WorkflowInstance());
+    EasyMock.replay(ingestService);
+    restService.setIngestService(ingestService);
+
+    Response response = restService.addMediaPackage(request);
+    assertEquals(Status.OK.getStatusCode(), response.getStatus());
+    assertEquals("stored", ingested.getValue().getIdentifier().toString());
+    assertEquals("requested", identifier.getValue());
+  }
+
+  /** A media package which is refused, or an event the user may not modify, is not a failure of the server. */
+  @Test
+  public void testIngestReportsRefusals() throws Exception {
+    assertEquals(Status.BAD_REQUEST.getStatusCode(),
+        ingestFailingWith(new IllegalArgumentException("Element is located elsewhere")).getStatus());
+    // The method called here does not declare the exception, so it is handed on as a cause
+    final Response forbidden = ingestFailingWith(new IllegalStateException(new UnauthorizedException("Not allowed")));
+    assertEquals(Status.FORBIDDEN.getStatusCode(), forbidden.getStatus());
+    assertEquals("Not allowed", forbidden.getEntity());
+    // Anything else still is a failure
+    assertEquals(Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+        ingestFailingWith(new IllegalStateException("Something broke")).getStatus());
+  }
+
+  private Response ingestFailingWith(RuntimeException failure) throws Exception {
+    IngestService ingestService = EasyMock.createNiceMock(IngestService.class);
+    EasyMock.expect(ingestService.ingest(EasyMock.anyObject(MediaPackage.class), EasyMock.anyObject(),
+        EasyMock.anyObject())).andThrow(failure);
+    EasyMock.replay(ingestService);
+    restService.setIngestService(ingestService);
+
+    MediaPackage mp = MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().createNew();
+    Map<String, String[]> parameters = new HashMap<>();
+    parameters.put("mediaPackage", new String[] {MediaPackageParser.getAsXml(mp)});
+    HttpServletRequest request = EasyMock.createNiceMock(HttpServletRequest.class);
+    EasyMock.expect(request.getParameterMap()).andReturn(parameters).anyTimes();
+    EasyMock.replay(request);
+    return restService.ingest(request);
+  }
+
+  @Test
+  public void testAddZippedMediaPackageReportsRefusals() throws Exception {
+    assertEquals(Status.BAD_REQUEST.getStatusCode(),
+        zippedIngestFailingWith(new IllegalArgumentException("Element is located elsewhere")).getStatus());
+    assertEquals(Status.FORBIDDEN.getStatusCode(),
+        zippedIngestFailingWith(new IllegalStateException(new UnauthorizedException("Not allowed"))).getStatus());
+    assertEquals(Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+        zippedIngestFailingWith(new IllegalStateException("Something broke")).getStatus());
+  }
+
+  private Response zippedIngestFailingWith(RuntimeException failure) throws Exception {
+    IngestService ingestService = EasyMock.createNiceMock(IngestService.class);
+    EasyMock.expect(ingestService.addZippedMediaPackage(EasyMock.anyObject(InputStream.class), EasyMock.anyObject(),
+        EasyMock.anyObject())).andThrow(failure);
+    EasyMock.replay(ingestService);
+    restService.setIngestService(ingestService);
+    return restService.addZippedMediaPackage(setupAddZippedMediaPackageHttpServletRequest(), "test", null);
+  }
+
+  @Test
+  public void testAddMediaPackageReportsMissingWriteAccess() throws Exception {
+    IngestService ingestService = EasyMock.createNiceMock(IngestService.class);
+    EasyMock.expect(ingestService.createMediaPackage())
+        .andReturn(MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().createNew());
+    EasyMock.expect(ingestService.ingestWithIdentifier(EasyMock.anyObject(), EasyMock.anyObject(),
+        EasyMock.anyObject(), EasyMock.anyObject())).andThrow(new UnauthorizedException("Not allowed"));
+    EasyMock.replay(ingestService);
+    restService.setIngestService(ingestService);
+
+    StringBuilder requestBody = new StringBuilder();
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"flavor\"\r\n");
+    requestBody.append("\r\npresenter/source\r\n");
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"BODY\"; filename=\"track.mp4\"\r\n");
+    requestBody.append("Content-Type: video/mp4\r\n");
+    requestBody.append("\r\n");
+    requestBody.append("This is the content of the file\n");
+    requestBody.append("\r\n");
+    requestBody.append("-----1234\r\n");
+    requestBody.append("Content-Disposition: form-data; name=\"episodeDCCatalog\"\r\n");
+    requestBody.append("\r\n");
+    requestBody.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        + "<dublincore xmlns=\"http://www.opencastproject.org/xsd/1.0/dublincore/\""
+        + " xmlns:dcterms=\"http://purl.org/dc/terms/\">"
+        + "<dcterms:title>Test</dcterms:title>"
+        + "<dcterms:identifier>existing</dcterms:identifier>"
+        + "</dublincore>");
+    requestBody.append("\r\n");
+    requestBody.append("-----1234--\r\n");
+    final HttpServletRequest request = new MockHttpServletRequest(requestBody.toString().getBytes("UTF-8"),
+        "multipart/form-data; boundary=---1234");
+
+    Response response = restService.addMediaPackage(request);
+    assertEquals(Status.FORBIDDEN.getStatusCode(), response.getStatus());
+    assertEquals("Not allowed", response.getEntity());
+  }
+
+  @Test
+  public void testScheduleReportsRefusedMediaPackage() throws Exception {
+    IngestService ingestService = EasyMock.createNiceMock(IngestService.class);
+    ingestService.schedule(EasyMock.anyObject(MediaPackage.class), EasyMock.anyObject(), EasyMock.anyObject());
+    EasyMock.expectLastCall().andThrow(new IllegalArgumentException("Element is located elsewhere"));
+    EasyMock.replay(ingestService);
+    restService.setIngestService(ingestService);
+
+    MediaPackage mp = MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().createNew();
+    mp.add(new URI("http://localhost/dublincore.xml"), MediaPackageElement.Type.Catalog,
+        MediaPackageElements.EPISODE);
+    MultivaluedMap<String, String> formData = new MultivaluedHashMap<>();
+    formData.add("mediaPackage", MediaPackageParser.getAsXml(mp));
+
+    Response response = restService.schedule("workflow", formData);
+    assertEquals(Status.BAD_REQUEST.getStatusCode(), response.getStatus());
+    assertEquals("Element is located elsewhere", response.getEntity());
   }
 
   private HttpServletRequest newMockRequest() throws Exception {
